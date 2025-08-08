@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mandarin-English Translator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="font-family: sans-serif; text-align: center; padding: 20px;">
+  <h2>🔁 Mandarin-English Translator</h2>
+
+  <button onclick="translateFromEnglish()">🎙️ Speak English</button>
+  <br><br>
+  <button onclick="translateFromMandarin()">🎙️ Speak Mandarin</button>
+
+  <p id="output"></p>
+
+  <script>
+    const synth = window.speechSynthesis;
+    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    const translatorApi = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=__SL__&tl=__TL__&dt=t&q=";
+
+    async function speakText(text, lang) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      synth.speak(utter);
+    }
+
+    function listen(lang, callback) {
+      recognition.lang = lang;
+      recognition.start();
+      recognition.onresult = (event) => {
+        const spokenText = event.results[0][0].transcript;
+        callback(spokenText);
+      };
+      recognition.onerror = () => alert("Try again");
+    }
+
+    async function translate(text, fromLang, toLang) {
+      const url = translatorApi.replace("__SL__", fromLang).replace("__TL__", toLang) + encodeURIComponent(text);
+      const res = await fetch(url);
+      const data = await res.json();
+      return data[0][0][0];
+    }
+
+    function translateFromEnglish() {
+      listen("en-US", async (spoken) => {
+        document.getElementById("output").innerText = "You said: " + spoken;
+        const translated = await translate(spoken, "en", "zh-CN");
+        speakText(translated, "zh-CN");
+      });
+    }
+
+    function translateFromMandarin() {
+      listen("zh-CN", async (spoken) => {
+        document.getElementById("output").innerText = "他们说: " + spoken;
+        const translated = await translate(spoken, "zh-CN", "en");
+        speakText(translated, "en-US");
+      });
+    }
+  </script>
+</body>
+</html>
